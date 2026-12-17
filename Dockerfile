@@ -86,6 +86,25 @@ USER node
 # The browser itself, using the MCP's own bundled Playwright so the versions match
 RUN node "$(npm root -g)/@playwright/mcp/node_modules/playwright/cli.js" install chromium
 
+# --- toolchains ---
+USER root
+
+# C/C++ (bookworm: cmake 3.25)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake ninja-build gdb valgrind \
+      clang clangd clang-format clang-tidy locales \
+  && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen \
+  && rm -rf /var/lib/apt/lists/*
+
+# Go
+ARG GO_VERSION=1.25.5
+ARG TARGETARCH
+RUN curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz" | tar -xz -C /usr/local
+ENV PATH=$PATH:/usr/local/go/bin:/home/node/go/bin \
+    GOTOOLCHAIN=local
+
+USER node
+
 # Claude Code, after the heavy layers: `sandbox update` changes CLAUDE_BUST,
 # which reinstalls Claude without re-running anything above
 ARG CLAUDE_CODE_VERSION=latest
