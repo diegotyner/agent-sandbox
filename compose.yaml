@@ -1,0 +1,30 @@
+# A adapted version of anthropics devcontainer. Start it with the sandbox script, not directly.
+services:
+  dev:
+    image: agent-sandbox # one shared image for every project
+    build:
+      context: .
+      args:
+        TZ: America/Los_Angeles
+        CLAUDE_CODE_VERSION: latest
+        GIT_DELTA_VERSION: 0.18.2
+        ZSH_IN_DOCKER_VERSION: 1.2.0
+    user: node
+    init: true                       # tiny init process so `stop` is instant, not a 10s timeout
+    cap_add: [NET_ADMIN, NET_RAW]    # firewall needs these
+    ports: ["127.0.0.1:5173:5173"]
+    working_dir: /workspace
+    volumes:
+      - ${SANDBOX_PROJECT_DIR:?run this through the sandbox script}:/workspace   # the current project only
+      - claude-config:/home/node/.claude
+      - history:/commandhistory
+    environment:
+      NODE_OPTIONS: --max-old-space-size=4096
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      ENABLE_CLAUDEAI_MCP_SERVERS: "false"   # hide claude.ai connectors (Gmail etc.); confirm with /mcp
+      "POWERLEVEL9K_DISABLE_GITSTATUS": "true"
+
+volumes:
+  claude-config:
+  history:
